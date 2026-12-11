@@ -1,6 +1,8 @@
 
 const TMDB_URL = "https://api.themoviedb.org/3";
 
+const INDIA_REGION = "IN";
+
 export type Movie = {
   id: number;
   title: string;
@@ -36,7 +38,6 @@ async function fetchMovies(endpoint: string): Promise<Movie[]> {
   return data.results || [];
 }
 
-// Quality-based curation with fallback for smaller result sets.
 function curateMovies(
   movies: Movie[],
   minRating = 6.2,
@@ -65,7 +66,8 @@ function curateMovies(
     : movies.filter((movie) => movie.poster_path);
 }
 
-// Trending: TMDB weekly trends, quality-filtered.
+// Global trending, without restricting original language.
+// India is the target audience, not the catalogue boundary.
 export async function getTrendingMovies(): Promise<Movie[]> {
   const movies = await fetchMovies("/trending/movie/week");
 
@@ -73,14 +75,17 @@ export async function getTrendingMovies(): Promise<Movie[]> {
     .sort((a, b) => b.popularity - a.popularity);
 }
 
-// Compatibility with the existing homepage import.
+// Keep existing homepage import working.
 export function getCommunityTrendingMovies(): Promise<Movie[]> {
   return getTrendingMovies();
 }
 
-// Recently added: preserve release-date relevance.
+// Movies currently playing in Indian theatres.
+// TMDB's region parameter does not restrict original language.
 export async function getRecentlyAddedMovies(): Promise<Movie[]> {
-  const movies = await fetchMovies("/movie/now_playing");
+  const movies = await fetchMovies(
+    `/movie/now_playing?region=${INDIA_REGION}`
+  );
 
   return curateMovies(movies, 5.8, 30)
     .sort((a, b) =>
@@ -88,16 +93,20 @@ export async function getRecentlyAddedMovies(): Promise<Movie[]> {
     );
 }
 
-// Curated discovery: quality-focused catalogue beyond trending.
+// Broader global discovery, with India as the release-market preference.
+// No original-language filter: Hollywood and international films remain eligible.
 export async function getCuratedDiscoveryMovies(): Promise<Movie[]> {
   const movies = await fetchMovies(
-    "/discover/movie?include_adult=false&include_video=false&sort_by=popularity.desc&vote_count.gte=150&vote_average.gte=6.5&page=1"
+    `/discover/movie?include_adult=false&include_video=false&region=${INDIA_REGION}&sort_by=popularity.desc&vote_count.gte=150&vote_average.gte=6.5&page=1`
   );
 
   return curateMovies(movies, 6.5, 150)
     .sort((a, b) => {
-      const scoreA = a.vote_average * Math.log10(a.vote_count + 1);
-      const scoreB = b.vote_average * Math.log10(b.vote_count + 1);
+      const scoreA =
+        a.vote_average * Math.log10(a.vote_count + 1);
+      const scoreB =
+        b.vote_average * Math.log10(b.vote_count + 1);
+
       return scoreB - scoreA;
     });
 }
