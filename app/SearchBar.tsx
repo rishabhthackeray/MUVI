@@ -1,0 +1,92 @@
+
+"use client";
+
+import { useEffect, useState } from "react";
+
+type Movie = {
+  id: number;
+  title: string;
+  poster_path: string | null;
+  release_date: string;
+};
+
+export default function SearchBar() {
+  const [query, setQuery] = useState("");
+  const [movies, setMovies] = useState<Movie[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!query.trim()) {
+      setMovies([]);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      setLoading(true);
+
+      try {
+        const response = await fetch(
+          `/api/search?query=${encodeURIComponent(query)}`
+        );
+        const data = await response.json();
+        setMovies(data.results?.slice(0, 5) || []);
+      } catch {
+        setMovies([]);
+      } finally {
+        setLoading(false);
+      }
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  return (
+    <div className="relative mx-auto max-w-2xl">
+      <input
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Search movies..."
+        className="w-full rounded-xl border border-white/10 bg-[#15151b] px-5 py-4 text-white outline-none placeholder:text-white/35 focus:border-[#ff263d]"
+      />
+
+      {query.trim() && (
+        <div className="absolute z-50 mt-2 w-full overflow-hidden rounded-xl border border-white/10 bg-[#15151b] shadow-2xl">
+          {loading && (
+            <p className="p-4 text-sm text-white/50">Searching...</p>
+          )}
+
+          {!loading && movies.length === 0 && (
+            <p className="p-4 text-sm text-white/50">No movies found.</p>
+          )}
+
+          {!loading && movies.map((movie) => (
+            <a
+              key={movie.id}
+              href={`/movie/${movie.id}`}
+              className="flex items-center gap-4 border-b border-white/5 p-3 transition hover:bg-white/5"
+            >
+              {movie.poster_path ? (
+                <img
+                  src={`https://image.tmdb.org/t/p/w92${movie.poster_path}`}
+                  alt=""
+                  className="h-14 w-10 rounded object-cover"
+                />
+              ) : (
+                <div className="h-14 w-10 rounded bg-white/10" />
+              )}
+
+              <div>
+                <p className="text-sm font-semibold text-white">
+                  {movie.title}
+                </p>
+                <p className="mt-1 text-xs text-white/40">
+                  {movie.release_date?.slice(0, 4) || "Year unavailable"}
+                </p>
+              </div>
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
