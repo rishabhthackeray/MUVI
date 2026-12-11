@@ -7,6 +7,7 @@ import WatchedButton from "./WatchedButton";
 import Rating from "./rating/Rating";
 import Reviews from "./Reviews";
 import AddToList from "./AddToList";
+import ViewTracker from "./ViewTracker";
 
 export default async function MoviePage({
   params,
@@ -39,6 +40,7 @@ export default async function MoviePage({
 
   return (
     <main className="min-h-screen bg-[#08090d] p-6 text-white sm:p-12">
+      <ViewTracker movieId={movie.id} />
       <Link href="/" className="text-[#ff5264]">
         ← Back to MUVI
       </Link>
