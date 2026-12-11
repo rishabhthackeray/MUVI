@@ -57,8 +57,11 @@ export default function WatchlistButton({ movie }: { movie: Movie }) {
         .eq("user_id", userId)
         .eq("movie_id", movie.id);
 
-      if (error) setMessage(error.message);
-      else setSaved(false);
+      if (error) {
+        setMessage(error.message);
+      } else {
+        setSaved(false);
+      }
     } else {
       const { error } = await supabase.from("watchlist").insert({
         user_id: userId,
@@ -67,8 +70,23 @@ export default function WatchlistButton({ movie }: { movie: Movie }) {
         poster_path: movie.poster_path,
       });
 
-      if (error) setMessage(error.message);
-      else setSaved(true);
+      if (error) {
+        setMessage(error.message);
+      } else {
+        setSaved(true);
+
+        const { error: activityError } = await supabase
+          .from("user_activity")
+          .insert({
+            user_id: userId,
+            movie_id: movie.id,
+            activity_type: "watchlist",
+          });
+
+        if (activityError) {
+          console.error("Watchlist tracking failed:", activityError);
+        }
+      }
     }
 
     setLoading(false);
