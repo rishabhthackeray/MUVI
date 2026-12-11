@@ -1,19 +1,14 @@
+
 export const instant = false;
+
 import { connection } from "next/server";
 import Navbar from "./Navbar";
 import Intro from "./Intro";
 import {
-  getTrendingMovies,
+  getCommunityTrendingMovies,
   getRecentlyAddedMovies,
+  type Movie,
 } from "../lib/tmdb";
-
-type Movie = {
-  id: number;
-  title: string;
-  poster_path: string | null;
-  release_date: string;
-  vote_average: number;
-};
 
 function MovieCard({
   movie,
@@ -65,8 +60,8 @@ function MovieCard({
         </h3>
         <span className="shrink-0 text-xs font-semibold text-[#ff5264]">
           ★ {movie.vote_average > 0
-          ? (movie.vote_average / 2).toFixed(1)
-          : "NEW"}
+            ? (movie.vote_average / 2).toFixed(1)
+            : "NEW"}
         </span>
       </div>
     </a>
@@ -75,16 +70,20 @@ function MovieCard({
 
 export default async function Home() {
   await connection();
-  const [trending, recent]: [Movie[], Movie[]] = await Promise.all([
-  getTrendingMovies() as Promise<Movie[]>,
-  getRecentlyAddedMovies() as Promise<Movie[]>,
-]);
-const movieOfDay =
-  trending.length > 0
-    ? trending[
-        Math.floor(Date.now() / 86400000) % trending.length
-      ]
-    : null;
+
+  const [trending, recent]: [Movie[], Movie[]] =
+    await Promise.all([
+      getCommunityTrendingMovies(),
+      getRecentlyAddedMovies(),
+    ]);
+
+  const movieOfDay =
+    trending.length > 0
+      ? trending[
+          Math.floor(Date.now() / 86400000) % trending.length
+        ]
+      : null;
+
   return (
     <>
       <Intro />
@@ -93,8 +92,6 @@ const movieOfDay =
         <Navbar />
 
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
-
-          {/* HERO */}
           <section className="grid items-center gap-8 py-12 md:grid-cols-[1.1fr_0.9fr] md:py-28">
             <div>
               <p className="mb-6 flex items-center gap-3 text-[10px] font-bold tracking-[0.3em] text-[#ff5264]">
@@ -139,68 +136,73 @@ const movieOfDay =
               </div>
             </div>
 
-            {/* MOVIE OF THE DAY */}
             <div className="relative mx-auto mt-8 w-full max-w-md md:mt-0">
-            <div className="absolute -inset-8 rounded-full bg-[#ff263d]/[0.08] blur-3xl" />
+              <div className="absolute -inset-8 rounded-full bg-[#ff263d]/[0.08] blur-3xl" />
 
-  {movieOfDay ? (
-    <a
-      href={`/movie/${movieOfDay.id}`}
-      className="group relative block overflow-hidden rounded-2xl border border-white/10 bg-[#15151b] p-3"
-    >
-      <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-[#101116]">
-        {movieOfDay.poster_path && (
-          <img
-            src={`https://image.tmdb.org/t/p/w780${movieOfDay.poster_path}`}
-            alt={movieOfDay.title}
-            className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
-          />
-        )}
+              {movieOfDay ? (
+                <a
+                  href={`/movie/${movieOfDay.id}`}
+                  className="group relative block overflow-hidden rounded-2xl border border-white/10 bg-[#15151b] p-3"
+                >
+                  <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-[#101116]">
+                    {movieOfDay.poster_path && (
+                      <img
+                        src={`https://image.tmdb.org/t/p/w780${movieOfDay.poster_path}`}
+                        alt={movieOfDay.title}
+                        className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                      />
+                    )}
 
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/35 to-black/20" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black via-black/35 to-black/20" />
 
-        <div className="absolute inset-0 flex flex-col justify-between p-7">
-          <div className="flex justify-between text-[9px] font-bold tracking-[0.25em] text-white/70">
-            <span>MUVI PRESENTS</span>
-            <span>01 / 01</span>
-          </div>
+                    <div className="absolute inset-0 flex flex-col justify-between p-7">
+                      <div className="flex justify-between text-[9px] font-bold tracking-[0.25em] text-white/70">
+                        <span>MUVI PRESENTS</span>
+                        <span>01 / 01</span>
+                      </div>
 
-          <div>
-            <p className="mb-3 text-[10px] font-bold tracking-[0.3em] text-[#ff5264]">
-              MOVIE OF THE DAY
-            </p>
+                      <div>
+                        <p className="mb-3 text-[10px] font-bold tracking-[0.3em] text-[#ff5264]">
+                          MOVIE OF THE DAY
+                        </p>
 
-            <h2 className="max-w-xs text-4xl font-normal leading-[0.95] sm:text-5xl">
-              {movieOfDay.title}
-            </h2>
+                        <h2 className="max-w-xs text-4xl font-normal leading-[0.95] sm:text-5xl">
+                          {movieOfDay.title}
+                        </h2>
 
-            <p className="mt-4 text-xs text-white/70">
-              {movieOfDay.release_date?.slice(0, 4) || "N/A"}
-              {"  "}·{"  "}
-              ★ {(movieOfDay.vote_average / 2).toFixed(1)} / 5
-            </p>
-          </div>
-        </div>
-      </div>
+                        <p className="mt-4 text-xs text-white/70">
+                          {movieOfDay.release_date?.slice(0, 4) || "N/A"}
+                          {"  "}·{"  "}
+                          ★ {movieOfDay.vote_average > 0
+                            ? (movieOfDay.vote_average / 2).toFixed(1)
+                            : "NEW"} / 5
+                        </p>
+                      </div>
+                    </div>
+                  </div>
 
-      <div className="flex items-center justify-between px-2 pb-1 pt-4">
-        <div>
-          <p className="text-sm font-bold uppercase">Movie of the Day</p>
-          <p className="mt-1 text-[10px] text-white/40">
-            Your daily discovery
-          </p>
-        </div>
-        <span className="text-xs text-[#ff5264]">01 MOVIE ↗</span>
-       </div>
-        </a>
-       ) : (
-        <div className="rounded-2xl border border-white/10 p-8 text-white/50">
-       Movie unavailable right now.
-       </div>
-        )}
-        </div>
-        </section>
-          {/* TRENDING */}
+                  <div className="flex items-center justify-between px-2 pb-1 pt-4">
+                    <div>
+                      <p className="text-sm font-bold uppercase">
+                        Movie of the Day
+                      </p>
+                      <p className="mt-1 text-[10px] text-white/40">
+                        Chosen by the MUVI community
+                      </p>
+                    </div>
+                    <span className="text-xs text-[#ff5264]">
+                      01 MOVIE ↗
+                    </span>
+                  </div>
+                </a>
+              ) : (
+                <div className="rounded-2xl border border-white/10 p-8 text-white/50">
+                  Movie unavailable right now.
+                </div>
+              )}
+            </div>
+          </section>
+
           <section
             id="trending"
             className="border-t border-white/[0.07] py-16"
@@ -208,14 +210,14 @@ const movieOfDay =
             <div className="mb-9 flex items-end justify-between">
               <div>
                 <p className="mb-2 text-[10px] font-bold tracking-[0.25em] text-[#ff5264]">
-                  WHAT'S HOT
+                  COMMUNITY PICKS
                 </p>
                 <h2 className="text-3xl font-normal sm:text-4xl">
                   TRENDING MOVIES<span className="text-[#ff263d]">.</span>
                 </h2>
               </div>
               <span className="text-[10px] tracking-widest text-white/35">
-                THIS WEEK
+                MUVI COMMUNITY
               </span>
             </div>
 
@@ -226,7 +228,6 @@ const movieOfDay =
             </div>
           </section>
 
-          {/* RECENTLY ADDED */}
           <section className="border-t border-white/[0.07] py-16">
             <div className="mb-9">
               <p className="mb-2 text-[10px] font-bold tracking-[0.25em] text-[#ff5264]">
@@ -244,7 +245,6 @@ const movieOfDay =
             </div>
           </section>
 
-          {/* MOOD FINDER CTA */}
           <section className="mb-16 overflow-hidden rounded-2xl border border-[#ff263d]/20 bg-[radial-gradient(ellipse_at_90%_50%,rgba(255,38,61,0.12),transparent_55%),#111116] px-6 py-12 sm:px-10 sm:py-14">
             <p className="text-[10px] font-bold tracking-[0.25em] text-[#ff5264]">
               CAN'T DECIDE?
@@ -269,7 +269,6 @@ const movieOfDay =
             </div>
           </section>
 
-          {/* FOOTER */}
           <footer className="flex flex-col justify-between gap-3 border-t border-white/[0.07] py-8 text-xs text-white/35 sm:flex-row">
             <span className="text-xl font-normal tracking-[-0.07em] text-white">
               MUVI<span className="text-[#ff263d]">.</span>
@@ -282,5 +281,3 @@ const movieOfDay =
     </>
   );
 }
-
-
