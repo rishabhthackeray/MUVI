@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
 
 type Movie = {
   id: number;
@@ -40,6 +41,20 @@ export default function SearchBar() {
     return () => clearTimeout(timer);
   }, [query]);
 
+  async function trackSearch(movie: Movie) {
+    const { data } = await supabase.auth.getUser();
+
+    if (data.user) {
+      await supabase.from("user_activity").insert({
+        user_id: data.user.id,
+        movie_id: movie.id,
+        activity_type: "search",
+      });
+    }
+
+    window.location.href = `/movie/${movie.id}`;
+  }
+
   return (
     <div className="relative mx-auto max-w-2xl">
       <input
@@ -60,10 +75,11 @@ export default function SearchBar() {
           )}
 
           {!loading && movies.map((movie) => (
-            <a
+            <button
               key={movie.id}
-              href={`/movie/${movie.id}`}
-              className="flex items-center gap-4 border-b border-white/5 p-3 transition hover:bg-white/5"
+              type="button"
+              onClick={() => trackSearch(movie)}
+              className="flex w-full items-center gap-4 border-b border-white/5 p-3 text-left transition hover:bg-white/5"
             >
               {movie.poster_path ? (
                 <img
@@ -83,7 +99,7 @@ export default function SearchBar() {
                   {movie.release_date?.slice(0, 4) || "Year unavailable"}
                 </p>
               </div>
-            </a>
+            </button>
           ))}
         </div>
       )}
