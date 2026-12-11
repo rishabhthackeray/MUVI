@@ -1,4 +1,5 @@
 export const instant = false;
+import { connection } from "next/server";
 import Navbar from "./Navbar";
 import Intro from "./Intro";
 import {
@@ -73,13 +74,16 @@ function MovieCard({
 }
 
 export default async function Home() {
+  await connection();
   const [trending, recent]: [Movie[], Movie[]] = await Promise.all([
   getTrendingMovies() as Promise<Movie[]>,
   getRecentlyAddedMovies() as Promise<Movie[]>,
 ]);
 const movieOfDay =
   trending.length > 0
-    ? trending[0]
+    ? trending[
+        Math.floor(Date.now() / 86400000) % trending.length
+      ]
     : null;
   return (
     <>
