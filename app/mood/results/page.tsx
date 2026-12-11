@@ -1,4 +1,7 @@
+
 export const instant = false;
+
+import { connection } from "next/server";
 
 type Movie = {
   id: number;
@@ -16,21 +19,54 @@ type Props = {
   }>;
 };
 
+const moodGenres: Record<string, string> = {
+  Happy: "35",
+  Sad: "18",
+  Romantic: "10749",
+  Thrilled: "53",
+  Relaxed: "14",
+  Thoughtful: "9648",
+};
+
 export default async function MoodResults({ searchParams }: Props) {
+  await connection();
+
   const { mood, language } = await searchParams;
+  const token = process.env.TMDB_ACCESS_TOKEN;
 
-  const params = new URLSearchParams({
-    mood: mood || "",
-    language: language || "Both",
-  });
+  let movies: Movie[] = [];
 
-  const response = await fetch(
-    `${process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"}/api/mood?${params}`,
-    { cache: "no-store" }
-  );
+  if (token && mood && moodGenres[mood]) {
+    const params = new URLSearchParams({
+      with_genres: moodGenres[mood],
+      sort_by: "popularity.desc",
+      "vote_count.gte": "50",
+      page: "1",
+    });
 
- const data = response.ok ? await response.json() : { results: [] };
-  const movies: Movie[] = data.results || [];
+    if (language === "Hindi") params.set("with_original_language", "hi");
+    if (language === "English") params.set("with_original_language", "en");
+
+    try {
+      const response = await fetch(
+        `https://api.themoviedb.org/3/discover/movie?${params}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            accept: "application/json",
+          },
+          cache: "no-store",
+        }
+      );
+
+      if (response.ok) {
+        const data = await response.json();
+        movies = data.results || [];
+      }
+    } catch (error) {
+      console.error("Mood Finder error:", error);
+    }
+  }
 
   return (
     <main className="min-h-screen bg-[#08090D] px-5 py-16 text-white">
@@ -74,7 +110,7 @@ export default async function MoodResults({ searchParams }: Props) {
                 )}
 
                 <h2 className="mt-3 px-3 text-sm font-bold tracking-wide text-white transition group-hover:text-[#FF1744]">
-                   {movie.title}
+                  {movie.title}
                 </h2>
                 <p className="mt-1 text-xs text-white/50">
                   {movie.release_date?.slice(0, 4) || "Year unavailable"}
