@@ -29,9 +29,13 @@ export default function SearchBar() {
         const response = await fetch(
           `/api/search?query=${encodeURIComponent(query)}`
         );
+
+        if (!response.ok) throw new Error("Search API failed");
+
         const data = await response.json();
         setMovies(data.results?.slice(0, 5) || []);
-      } catch {
+      } catch (error) {
+        console.error("Search error:", error);
         setMovies([]);
       } finally {
         setLoading(false);
@@ -42,14 +46,18 @@ export default function SearchBar() {
   }, [query]);
 
   async function trackSearch(movie: Movie) {
-    const { data } = await supabase.auth.getUser();
+    try {
+      const { data } = await supabase.auth.getUser();
 
-    if (data.user) {
-      await supabase.from("user_activity").insert({
-        user_id: data.user.id,
-        movie_id: movie.id,
-        activity_type: "search",
-      });
+      if (data.user) {
+        await supabase.from("user_activity").insert({
+          user_id: data.user.id,
+          movie_id: movie.id,
+          activity_type: "search",
+        });
+      }
+    } catch (error) {
+      console.error("Activity tracking error:", error);
     }
 
     window.location.href = `/movie/${movie.id}`;
