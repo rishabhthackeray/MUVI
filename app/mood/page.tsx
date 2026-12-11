@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import { trackMoodActivity } from "@/lib/activity";
 
 const moods = [
   "Happy",
@@ -17,6 +18,18 @@ const languages = ["Hindi", "English", "Both"];
 export default function MoodFinder() {
   const [mood, setMood] = useState("");
   const [language, setLanguage] = useState("Both");
+  const [loading, setLoading] = useState(false);
+
+  async function findMovies() {
+    if (!mood || loading) return;
+
+    setLoading(true);
+
+    await trackMoodActivity(mood, language);
+
+    window.location.href =
+      `/mood/results?mood=${encodeURIComponent(mood)}&language=${language}`;
+  }
 
   return (
     <main className="min-h-screen bg-[#08090D] px-5 py-20 text-white">
@@ -41,6 +54,7 @@ export default function MoodFinder() {
           {moods.map((item) => (
             <button
               key={item}
+              type="button"
               onClick={() => setMood(item)}
               className={`rounded-xl border p-5 text-left font-bold uppercase tracking-wide transition ${
                 mood === item
@@ -61,6 +75,7 @@ export default function MoodFinder() {
           {languages.map((item) => (
             <button
               key={item}
+              type="button"
               onClick={() => setLanguage(item)}
               className={`rounded-full border px-6 py-3 font-bold uppercase tracking-wide ${
                 language === item
@@ -74,13 +89,12 @@ export default function MoodFinder() {
         </div>
 
         <button
-          disabled={!mood}
-          onClick={() => {
-            window.location.href = `/mood/results?mood=${encodeURIComponent(mood)}&language=${language}`;
-          }}
+          type="button"
+          disabled={!mood || loading}
+          onClick={findMovies}
           className="mt-12 w-full rounded-xl bg-[#FF1744] py-4 font-bold uppercase tracking-wider transition hover:bg-[#e5123b] disabled:cursor-not-allowed disabled:opacity-30"
         >
-          Find my movies →
+          {loading ? "Finding movies..." : "Find my movies →"}
         </button>
       </div>
     </main>

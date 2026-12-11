@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "../../../lib/supabase";
+import { trackMovieActivity } from "@/lib/activity";
 
 type Review = {
   id: number;
@@ -21,10 +22,14 @@ export default function Reviews({ movieId }: { movieId: number }) {
   const [votedIds, setVotedIds] = useState<number[]>([]);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
+  const [posting, setPosting] = useState(false);
 
   useEffect(() => {
     async function loadReviews() {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
       setUserId(user?.id ?? null);
 
       const { data, error } = await supabase
@@ -45,8 +50,11 @@ export default function Reviews({ movieId }: { movieId: number }) {
           .select("review_id")
           .eq("user_id", user.id);
 
-        if (voteError) setMessage(voteError.message);
-        else setVotedIds((votes || []).map((vote) => vote.review_id));
+        if (voteError) {
+          setMessage(voteError.message);
+        } else {
+          setVotedIds((votes || []).map((vote) => vote.review_id));
+        }
       }
 
       setLoading(false);
@@ -56,12 +64,17 @@ export default function Reviews({ movieId }: { movieId: number }) {
   }, [movieId]);
 
   async function addReview() {
+    if (posting) return;
+
     if (!userId) {
       setMessage("Please login to post a review.");
       return;
     }
 
     if (!username.trim() || !reviewText.trim()) return;
+
+    setPosting(true);
+    setMessage("");
 
     const { data, error } = await supabase
       .from("reviews")
@@ -76,16 +89,19 @@ export default function Reviews({ movieId }: { movieId: number }) {
 
     if (error) {
       setMessage(error.message);
-      return;
+    } else {
+      setReviews((previous) => [data, ...previous]);
+      setReviewText("");
+      setMessage("Review posted!");
+      await trackMovieActivity(movieId, "review");
     }
 
-    setReviews((previous) => [data, ...previous]);
-    setReviewText("");
-    setMessage("Review posted!");
+    setPosting(false);
   }
 
   async function editReview(review: Review) {
     const updatedText = prompt("Edit your review:", review.review_text);
+
     if (!updatedText?.trim()) return;
 
     const { data, error } = await supabase
@@ -156,6 +172,7 @@ export default function Reviews({ movieId }: { movieId: number }) {
   return (
     <section className="mt-14 border-t border-white/10 pt-10">
       <h2 className="text-2xl font-bold">Community Reviews.</h2>
+
       <p className="mt-2 text-sm text-white/50">
         Share your thoughts about this movie.
       </p>
@@ -181,10 +198,10 @@ export default function Reviews({ movieId }: { movieId: number }) {
         <button
           type="button"
           onClick={addReview}
-          disabled={!username.trim() || !reviewText.trim()}
+          disabled={posting || !username.trim() || !reviewText.trim()}
           className="rounded-lg bg-[#ff263d] px-6 py-3 font-bold disabled:opacity-40"
         >
-          Post review
+          {posting ? "Posting..." : "Post review"}
         </button>
       </div>
 
@@ -196,14 +213,18 @@ export default function Reviews({ movieId }: { movieId: number }) {
         {loading ? (
           <p className="text-sm text-white/40">Loading reviews...</p>
         ) : reviews.length === 0 ? (
-          <p className="text-sm text-white/40">No reviews yet. Be the first!</p>
+          <p className="text-sm text-white/40">
+            No reviews yet. Be the first!
+          </p>
         ) : (
           reviews.map((review) => (
             <article
               key={review.id}
               className="rounded-xl border border-white/10 bg-white/[0.03] p-5"
             >
-              <p className="font-bold text-[#ff5264]">@{review.username}</p>
+              <p className="font-bold text-[#ff5264]">
+                @{review.username}
+              </p>
 
               <p className="mt-3 text-sm leading-6 text-white/80">
                 {review.review_text}
@@ -220,8 +241,12 @@ export default function Reviews({ movieId }: { movieId: number }) {
 
                 {userId === review.user_id && (
                   <>
-                    <button onClick={() => editReview(review)}>Edit</button>
-                    <button onClick={() => deleteReview(review.id)}>Delete</button>
+                    <button onClick={() => editReview(review)}>
+                      Edit
+                    </button>
+                    <button onClick={() => deleteReview(review.id)}>
+                      Delete
+                    </button>
                   </>
                 )}
               </div>

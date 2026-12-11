@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "../../../../lib/supabase";
+import { trackMovieActivity } from "@/lib/activity";
 
 type RatingRow = {
   rating: number;
@@ -49,7 +50,9 @@ export default function Rating({ movieId }: { movieId: number }) {
 
   useEffect(() => {
     async function initialize() {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
       setUserId(user?.id ?? null);
       await loadRatings(user?.id ?? null);
@@ -85,6 +88,7 @@ export default function Rating({ movieId }: { movieId: number }) {
       setError(error.message);
     } else {
       setRating(value);
+      await trackMovieActivity(movieId, "rating");
       await loadRatings(userId);
     }
 

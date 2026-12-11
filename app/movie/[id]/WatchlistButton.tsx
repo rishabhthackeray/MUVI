@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "../../../lib/supabase";
+import { trackMovieActivity } from "@/lib/activity";
 
 type Movie = {
   id: number;
@@ -18,7 +19,9 @@ export default function WatchlistButton({ movie }: { movie: Movie }) {
 
   useEffect(() => {
     async function loadWatchlist() {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
       if (!user) {
         setMessage("Login to save movies to your Watchlist.");
@@ -74,18 +77,7 @@ export default function WatchlistButton({ movie }: { movie: Movie }) {
         setMessage(error.message);
       } else {
         setSaved(true);
-
-        const { error: activityError } = await supabase
-          .from("user_activity")
-          .insert({
-            user_id: userId,
-            movie_id: movie.id,
-            activity_type: "watchlist",
-          });
-
-        if (activityError) {
-          console.error("Watchlist tracking failed:", activityError);
-        }
+        await trackMovieActivity(movie.id, "watchlist");
       }
     }
 

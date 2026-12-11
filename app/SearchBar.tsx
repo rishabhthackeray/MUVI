@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { trackMovieActivity } from "@/lib/activity";
 
 type Movie = {
   id: number;
@@ -46,20 +46,7 @@ export default function SearchBar() {
   }, [query]);
 
   async function trackSearch(movie: Movie) {
-    try {
-      const { data } = await supabase.auth.getUser();
-
-      if (data.user) {
-        await supabase.from("user_activity").insert({
-          user_id: data.user.id,
-          movie_id: movie.id,
-          activity_type: "search",
-        });
-      }
-    } catch (error) {
-      console.error("Activity tracking error:", error);
-    }
-
+    await trackMovieActivity(movie.id, "search");
     window.location.href = `/movie/${movie.id}`;
   }
 
@@ -75,40 +62,46 @@ export default function SearchBar() {
       {query.trim() && (
         <div className="absolute z-50 mt-2 w-full overflow-hidden rounded-xl border border-white/10 bg-[#15151b] shadow-2xl">
           {loading && (
-            <p className="p-4 text-sm text-white/50">Searching...</p>
+            <p className="p-4 text-sm text-white/50">
+              Searching...
+            </p>
           )}
 
           {!loading && movies.length === 0 && (
-            <p className="p-4 text-sm text-white/50">No movies found.</p>
+            <p className="p-4 text-sm text-white/50">
+              No movies found.
+            </p>
           )}
 
-          {!loading && movies.map((movie) => (
-            <button
-              key={movie.id}
-              type="button"
-              onClick={() => trackSearch(movie)}
-              className="flex w-full items-center gap-4 border-b border-white/5 p-3 text-left transition hover:bg-white/5"
-            >
-              {movie.poster_path ? (
-                <img
-                  src={`https://image.tmdb.org/t/p/w92${movie.poster_path}`}
-                  alt=""
-                  className="h-14 w-10 rounded object-cover"
-                />
-              ) : (
-                <div className="h-14 w-10 rounded bg-white/10" />
-              )}
+          {!loading &&
+            movies.map((movie) => (
+              <button
+                key={movie.id}
+                type="button"
+                onClick={() => trackSearch(movie)}
+                className="flex w-full items-center gap-4 border-b border-white/5 p-3 text-left transition hover:bg-white/5"
+              >
+                {movie.poster_path ? (
+                  <img
+                    src={`https://image.tmdb.org/t/p/w92${movie.poster_path}`}
+                    alt=""
+                    className="h-14 w-10 rounded object-cover"
+                  />
+                ) : (
+                  <div className="h-14 w-10 rounded bg-white/10" />
+                )}
 
-              <div>
-                <p className="text-sm font-semibold text-white">
-                  {movie.title}
-                </p>
-                <p className="mt-1 text-xs text-white/40">
-                  {movie.release_date?.slice(0, 4) || "Year unavailable"}
-                </p>
-              </div>
-            </button>
-          ))}
+                <div>
+                  <p className="text-sm font-semibold text-white">
+                    {movie.title}
+                  </p>
+
+                  <p className="mt-1 text-xs text-white/40">
+                    {movie.release_date?.slice(0, 4) || "Year unavailable"}
+                  </p>
+                </div>
+              </button>
+            ))}
         </div>
       )}
     </div>

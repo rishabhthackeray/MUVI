@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "../../../lib/supabase";
+import { trackMovieActivity } from "@/lib/activity";
 
 type Movie = {
   id: number;
@@ -18,7 +19,9 @@ export default function WatchedButton({ movie }: { movie: Movie }) {
 
   useEffect(() => {
     async function loadWatched() {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
       if (!user) {
         setMessage("Login to save watched movies.");
@@ -57,8 +60,11 @@ export default function WatchedButton({ movie }: { movie: Movie }) {
         .eq("user_id", userId)
         .eq("movie_id", movie.id);
 
-      if (error) setMessage(error.message);
-      else setWatched(false);
+      if (error) {
+        setMessage(error.message);
+      } else {
+        setWatched(false);
+      }
     } else {
       const { error } = await supabase.from("watched").insert({
         user_id: userId,
@@ -67,8 +73,12 @@ export default function WatchedButton({ movie }: { movie: Movie }) {
         poster_path: movie.poster_path,
       });
 
-      if (error) setMessage(error.message);
-      else setWatched(true);
+      if (error) {
+        setMessage(error.message);
+      } else {
+        setWatched(true);
+        await trackMovieActivity(movie.id, "watched");
+      }
     }
 
     setLoading(false);
